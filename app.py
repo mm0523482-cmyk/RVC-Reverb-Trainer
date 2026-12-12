@@ -5,11 +5,11 @@ import gradio as gr
 from reverb_separator import extract_wet_vocal
 
 APPLIO_DIR = "Applio"
+APPLIO_REPO = "https://github.com"
 
 def setup_rvc_engine():
-    """تجهيز محرك RVC v2 (Applio) الفعلي في الخلفية إذا لم يكن مثبتاً"""
     if not os.path.exists(APPLIO_DIR):
-        subprocess.run(["git", "clone", "https://github.com", APPLIO_DIR], check=True)
+        subprocess.run(["git", "clone", APPLIO_REPO, APPLIO_DIR], check=True)
         subprocess.run(["pip", "install", "-r", f"{APPLIO_DIR}/requirements.txt"], check=True)
 
 def step1_extract_reverb_vocal(song_file):
@@ -30,7 +30,6 @@ def step2_train_single_song(wet_vocal_path, model_name, epochs, batch_size):
         os.makedirs(dataset_dir, exist_ok=True)
         shutil.copy(wet_vocal_path, os.path.join(dataset_dir, "wet_vocal_48k.wav"))
 
-        # 1. معالجة البيانات الصوتية (Preprocess) بدقة 48kHz
         subprocess.run([
             "python", f"{APPLIO_DIR}/core.py", "preprocess",
             "--model_name", model_name,
@@ -39,7 +38,6 @@ def step2_train_single_song(wet_vocal_path, model_name, epochs, batch_size):
             "--cpu_cores", "2"
         ], check=True)
 
-        # 2. استخراج النغمة والصدى بدقة RMVPE
         subprocess.run([
             "python", f"{APPLIO_DIR}/core.py", "extract",
             "--model_name", model_name,
@@ -48,7 +46,6 @@ def step2_train_single_song(wet_vocal_path, model_name, epochs, batch_size):
             "--cpu_cores", "2"
         ], check=True)
 
-        # 3. التدريب الفعلي (200 Epoch للحفاظ على الصدى والفلاتر)
         subprocess.run([
             "python", f"{APPLIO_DIR}/core.py", "train",
             "--model_name", model_name,
@@ -117,4 +114,3 @@ with gr.Blocks(theme=gr.themes.Soft(), title="RVC Reverb & Filter Preserving Stu
         btn_conv.click(step3_convert_voice, inputs=[conv_in, pth_in, idx_in, pitch_sl, idx_sl], outputs=[conv_out, conv_status])
 
 demo.launch(share=True)
-      
